@@ -14,6 +14,7 @@ import {
 
 interface ReviewsSectionProps {
   locale: Locale;
+  reviewsData?: ClientReview[];
 }
 
 function ReviewCard({ review }: { review: ClientReview }) {
@@ -45,13 +46,22 @@ function ReviewCard({ review }: { review: ClientReview }) {
   );
 }
 
-export function ReviewsSection({ locale }: ReviewsSectionProps) {
+export function ReviewsSection({ locale, reviewsData }: ReviewsSectionProps) {
   const { reviews } = homeCopy[locale];
   const [sliderIndex, setSliderIndex] = useState(0);
 
-  const totalSlides = homeSliderReviews.length;
-  const activeSlide = homeSliderReviews[sliderIndex];
-  const nextSlide = homeSliderReviews[(sliderIndex + 1) % totalSlides];
+  const featured =
+    reviewsData?.filter((r) => r.isHomeFeatured) || homeFeaturedReviews;
+  const sliderItems =
+    reviewsData?.filter((r) => !r.isHomeFeatured && !r.isProofStripLead) ||
+    homeSliderReviews;
+  const activeFeatured = featured.length > 0 ? featured : homeFeaturedReviews;
+  const activeSliderList =
+    sliderItems.length > 0 ? sliderItems : homeSliderReviews;
+
+  const totalSlides = activeSliderList.length;
+  const activeSlide = activeSliderList[sliderIndex % totalSlides];
+  const nextSlide = activeSliderList[(sliderIndex + 1) % totalSlides];
 
   const handlePrev = () =>
     setSliderIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
@@ -83,7 +93,7 @@ export function ReviewsSection({ locale }: ReviewsSectionProps) {
 
         {/* Top 3 Highlighted Reviews */}
         <div className="mt-9 grid gap-5 md:grid-cols-3">
-          {homeFeaturedReviews.map((item) => (
+          {activeFeatured.map((item) => (
             <ReviewCard key={item.id} review={item} />
           ))}
         </div>
@@ -127,7 +137,7 @@ export function ReviewsSection({ locale }: ReviewsSectionProps) {
               {reviews.privacyNote}
             </span>
             <div className="flex items-center gap-1.5">
-              {homeSliderReviews.map((rev, idx) => (
+              {activeSliderList.map((rev, idx) => (
                 <button
                   key={rev.id}
                   type="button"

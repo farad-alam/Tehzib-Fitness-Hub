@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { buildLanguageAlternates } from "@/lib/i18n";
-import { legalContent } from "@/data/legal";
+import { getLegalDocument } from "@/lib/data/cms";
 import { LegalPageView } from "@/components/pages/LegalPageView";
 
 export const metadata: Metadata = {
@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   alternates: buildLanguageAlternates("/terms"),
 };
 
-export default function EnglishTermsPage() {
-  return <LegalPageView locale="en" doc={legalContent.en.terms} />;
+export default async function EnglishTermsPage() {
+  const doc = await getLegalDocument("terms", "en");
+  return <LegalPageView locale="en" doc={doc} />;
 }

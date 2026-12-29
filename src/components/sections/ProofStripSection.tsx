@@ -1,14 +1,20 @@
 import { Quote } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { homeCopy } from "@/data/home-copy";
-import { proofStripLeadReview } from "@/data/reviews";
+import { proofStripLeadReview, type ClientReview } from "@/data/reviews";
 
 interface ProofStripSectionProps {
   locale: Locale;
+  reviews?: ClientReview[];
 }
 
-export function ProofStripSection({ locale }: ProofStripSectionProps) {
+export function ProofStripSection({
+  locale,
+  reviews,
+}: ProofStripSectionProps) {
   const { proof } = homeCopy[locale];
+  const leadReview =
+    reviews?.find((r) => r.isProofStripLead) || proofStripLeadReview;
 
   return (
     <section
@@ -41,13 +47,13 @@ export function ProofStripSection({ locale }: ProofStripSectionProps) {
             </span>
             <div>
               <p className="font-en text-[18px] font-semibold leading-snug text-[#1B1F1C] sm:text-[20px]">
-                “{proofStripLeadReview.quote}”
+                “{leadReview.quote}”
               </p>
               <p className="font-en mt-1.5 text-[14px] text-[#3E4541]">
                 <strong className="font-bold text-[#1F4D3A]">
-                  {proofStripLeadReview.name}
+                  {leadReview.name}
                 </strong>{" "}
-                · {proofStripLeadReview.occupation}
+                · {leadReview.occupation}
               </p>
             </div>
           </div>

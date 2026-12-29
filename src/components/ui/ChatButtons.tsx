@@ -1,9 +1,13 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
 import {
   buildMessengerUrl,
   buildWhatsAppUrl,
   type ChatIntent,
 } from "@/lib/chat-links";
+import { trackChatLeadClick } from "@/lib/analytics";
 
 export function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -59,8 +63,7 @@ const variantClasses: Record<NonNullable<ChatButtonProps["variant"]>, string> = 
     "bg-[#D9792B] text-white hover:bg-[#B85F1B] shadow-sm shadow-[#D9792B]/20",
   outline:
     "border-2 border-[#1F4D3A] bg-white text-[#1F4D3A] hover:bg-[#E6EEE9]",
-  light:
-    "bg-white text-[#1F4D3A] hover:bg-[#F7F6F2] shadow-sm",
+  light: "bg-white text-[#1F4D3A] hover:bg-[#F7F6F2] shadow-sm",
   ghostDark:
     "border border-[#CFE0D6]/50 bg-[#2C6650]/60 text-white hover:bg-[#2C6650]",
 };
@@ -82,19 +85,42 @@ export function ChatButton({
   size = "md",
   className = "",
 }: ChatButtonProps) {
+  const pathname = usePathname() || (locale === "bn" ? "/" : "/en");
+  const resolvedCtaId = ctaId || `${channel}_${intent}`;
+
   const href =
     channel === "whatsapp"
-      ? buildWhatsAppUrl({ intent, locale, articleTitle })
-      : buildMessengerUrl({ intent, locale, articleTitle });
+      ? buildWhatsAppUrl({
+          intent,
+          locale,
+          articleTitle,
+          sourcePage: pathname,
+        })
+      : buildMessengerUrl({
+          intent,
+          locale,
+          articleTitle,
+          sourcePage: pathname,
+        });
 
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={() =>
+        trackChatLeadClick({
+          channel,
+          intent,
+          ctaId: resolvedCtaId,
+          pagePath: pathname,
+          locale,
+        })
+      }
       data-cta-channel={channel}
       data-cta-intent={intent}
-      data-cta-id={ctaId || `${channel}_${intent}`}
+      data-cta-id={resolvedCtaId}
+      data-cta-page={pathname}
       className={`inline-flex items-center justify-center gap-2 rounded-full font-bold transition-all duration-200 active:scale-[0.99] ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
     >
       {channel === "whatsapp" ? (

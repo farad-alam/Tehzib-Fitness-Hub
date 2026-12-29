@@ -3,16 +3,20 @@ import { ArrowRight } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { localizedPath } from "@/lib/i18n";
 import { homeCopy } from "@/data/home-copy";
-import { getArticlesForLocale } from "@/data/articles";
+import { getArticlesForLocale, type ArticleItem } from "@/data/articles";
 import { ArticleCard } from "@/components/articles/ArticleCard";
 
 interface LatestArticlesSectionProps {
   locale: Locale;
+  articlesData?: ArticleItem[];
 }
 
-export function LatestArticlesSection({ locale }: LatestArticlesSectionProps) {
+export function LatestArticlesSection({
+  locale,
+  articlesData,
+}: LatestArticlesSectionProps) {
   const { articles: copy } = homeCopy[locale];
-  const latest = getArticlesForLocale(locale).slice(0, 3);
+  const latest = (articlesData || getArticlesForLocale(locale)).slice(0, 3);
 
   return (
     <section className="border-t border-[#E4E2DA] bg-white py-16 md:py-20">

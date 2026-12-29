@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Mail } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { CheckCircle2, Loader2, Mail } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { homeCopy } from "@/data/home-copy";
+import { trackNewsletterSubscribe } from "@/lib/analytics";
 
 interface NewsletterSectionProps {
   locale: Locale;
@@ -15,14 +17,55 @@ export function NewsletterSection({
   variant = "banner",
 }: NewsletterSectionProps) {
   const { newsletter } = homeCopy[locale];
+  const pathname = usePathname() || (locale === "bn" ? "/" : "/en");
   const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">(
+    "idle"
+  );
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !email.includes("@")) return;
-    setSubmitted(true);
-    setEmail("");
+    const trimmed = email.trim();
+    if (!trimmed || !trimmed.includes("@")) return;
+
+    setStatus("loading");
+    setErrorMsg("");
+
+    try {
+      const res = await fetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: trimmed,
+          locale,
+          sourcePath: pathname,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+
+      if (!res.ok || !data.ok) {
+        setStatus("error");
+        setErrorMsg(
+          data.error ||
+            (locale === "bn"
+              ? "সাবস্ক্রাইব করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
+              : "Could not subscribe. Please try again.")
+        );
+        return;
+      }
+
+      setStatus("success");
+      setEmail("");
+      trackNewsletterSubscribe(locale, pathname);
+    } catch {
+      setStatus("error");
+      setErrorMsg(
+        locale === "bn"
+          ? "নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।"
+          : "Network error. Please try again."
+      );
+    }
   };
 
   if (variant === "sidebar") {
@@ -38,7 +81,7 @@ export function NewsletterSection({
           {newsletter.subheading}
         </p>
 
-        {submitted ? (
+        {status === "success" ? (
           <div className="mt-4 flex items-start gap-2 rounded-2xl bg-white p-3.5 text-[14px] font-semibold text-[#1F4D3A]">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1F4D3A]" />
             <span>{newsletter.success}</span>
@@ -52,17 +95,27 @@ export function NewsletterSection({
               id="sidebar-email"
               type="email"
               required
+              disabled={status === "loading"}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={newsletter.placeholder}
-              className="min-h-[46px] w-full rounded-full border border-[#D8C3AE] bg-white px-4 text-[15px] text-[#1B1F1C] placeholder:text-[#5B625D]"
+              className="min-h-[46px] w-full rounded-full border border-[#D8C3AE] bg-white px-4 text-[15px] text-[#1B1F1C] placeholder:text-[#5B625D] disabled:opacity-70"
             />
             <button
               type="submit"
-              className="min-h-[46px] w-full cursor-pointer rounded-full bg-[#1F4D3A] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#163828]"
+              disabled={status === "loading"}
+              className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1F4D3A] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#163828] disabled:opacity-70"
             >
-              {newsletter.button}
+              {status === "loading" && (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              )}
+              <span>{newsletter.button}</span>
             </button>
+            {status === "error" && errorMsg && (
+              <p className="text-[13px] font-semibold text-[#9A3412]">
+                {errorMsg}
+              </p>
+            )}
           </form>
         )}
       </div>
@@ -82,7 +135,7 @@ export function NewsletterSection({
         </div>
 
         <div className="mt-6 w-full max-w-md lg:mt-0">
-          {submitted ? (
+          {status === "success" ? (
             <div className="flex items-start gap-3 rounded-2xl bg-white p-4 text-[15px] font-semibold text-[#1F4D3A] shadow-2xs">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1F4D3A]" />
               <span>{newsletter.success}</span>
@@ -99,18 +152,28 @@ export function NewsletterSection({
                 id="newsletter-email"
                 type="email"
                 required
+                disabled={status === "loading"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={newsletter.placeholder}
-                className="min-h-[50px] flex-1 rounded-full border border-[#D8C3AE] bg-white px-5 text-[15px] text-[#1B1F1C] placeholder:text-[#5B625D]"
+                className="min-h-[50px] flex-1 rounded-full border border-[#D8C3AE] bg-white px-5 text-[15px] text-[#1B1F1C] placeholder:text-[#5B625D] disabled:opacity-70"
               />
               <button
                 type="submit"
-                className="min-h-[50px] shrink-0 cursor-pointer rounded-full bg-[#1F4D3A] px-6 text-[15px] font-bold text-white transition-colors hover:bg-[#163828]"
+                disabled={status === "loading"}
+                className="inline-flex min-h-[50px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1F4D3A] px-6 text-[15px] font-bold text-white transition-colors hover:bg-[#163828] disabled:opacity-70"
               >
-                {newsletter.button}
+                {status === "loading" && (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                )}
+                <span>{newsletter.button}</span>
               </button>
             </form>
+          )}
+          {status === "error" && errorMsg && (
+            <p className="mt-2 text-[13px] font-semibold text-[#9A3412]">
+              {errorMsg}
+            </p>
           )}
           <p className="mt-2.5 text-[12px] text-[#5B625D]">
             {newsletter.privacy}

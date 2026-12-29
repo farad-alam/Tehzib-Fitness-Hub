@@ -1,14 +1,23 @@
 import { Check, Info, Sparkles } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
-import { homeCopy } from "@/data/home-copy";
+import { homeCopy, type LocaleHomeCopy } from "@/data/home-copy";
 import { ChatButton } from "@/components/ui/ChatButtons";
 
 interface ProgramsSectionProps {
   locale: Locale;
+  programsData?: LocaleHomeCopy["programs"];
+  showCapacityNote?: boolean;
+  capacityText?: string;
 }
 
-export function ProgramsSection({ locale }: ProgramsSectionProps) {
-  const { programs } = homeCopy[locale];
+export function ProgramsSection({
+  locale,
+  programsData,
+  showCapacityNote = true,
+  capacityText,
+}: ProgramsSectionProps) {
+  const programs = programsData || homeCopy[locale].programs;
+  const resolvedCapacity = capacityText || programs.capacityNote;
 
   return (
     <section
@@ -109,13 +118,19 @@ export function ProgramsSection({ locale }: ProgramsSectionProps) {
 
       {/* Honest Monthly Capacity + Pricing Transparency */}
       <div className="mt-6 grid gap-4 md:grid-cols-12">
-        <div className="flex items-center gap-3 rounded-2xl border border-[#F3D9C4] bg-[#FBE9DA]/70 px-5 py-4 md:col-span-5">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#D9792B]" />
-          <p className="text-[15px] font-bold text-[#1B1F1C]">
-            {programs.capacityNote}
-          </p>
-        </div>
-        <div className="flex items-start gap-3 rounded-2xl border border-[#E4E2DA] bg-white px-5 py-4 md:col-span-7">
+        {showCapacityNote && (
+          <div className="flex items-center gap-3 rounded-2xl border border-[#F3D9C4] bg-[#FBE9DA]/70 px-5 py-4 md:col-span-5">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#D9792B]" />
+            <p className="text-[15px] font-bold text-[#1B1F1C]">
+              {resolvedCapacity}
+            </p>
+          </div>
+        )}
+        <div
+          className={`flex items-start gap-3 rounded-2xl border border-[#E4E2DA] bg-white px-5 py-4 ${
+            showCapacityNote ? "md:col-span-7" : "md:col-span-12"
+          }`}
+        >
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#1F4D3A]" />
           <p className="text-[14px] leading-relaxed text-[#3E4541]">
             {programs.pricingTransparency}

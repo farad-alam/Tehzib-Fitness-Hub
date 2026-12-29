@@ -1,14 +1,15 @@
 import { CheckCircle2 } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
-import { homeCopy } from "@/data/home-copy";
+import { homeCopy, type LocaleHomeCopy } from "@/data/home-copy";
 import { ChatButton } from "@/components/ui/ChatButtons";
 
 interface EmpathySectionProps {
   locale: Locale;
+  empathyData?: LocaleHomeCopy["empathy"];
 }
 
-export function EmpathySection({ locale }: EmpathySectionProps) {
-  const { empathy } = homeCopy[locale];
+export function EmpathySection({ locale, empathyData }: EmpathySectionProps) {
+  const empathy = empathyData || homeCopy[locale].empathy;
 
   return (
     <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 md:py-20">

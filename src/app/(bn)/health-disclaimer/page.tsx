@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { buildLanguageAlternates } from "@/lib/i18n";
-import { legalContent } from "@/data/legal";
+import { getLegalDocument } from "@/lib/data/cms";
 import { LegalPageView } from "@/components/pages/LegalPageView";
 
 export const metadata: Metadata = {
@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   alternates: buildLanguageAlternates("/health-disclaimer"),
 };
 
-export default function BanglaHealthDisclaimerPage() {
-  return <LegalPageView locale="bn" doc={legalContent.bn.healthDisclaimer} />;
+export default async function BanglaHealthDisclaimerPage() {
+  const doc = await getLegalDocument("health-disclaimer", "bn");
+  return <LegalPageView locale="bn" doc={doc} />;
 }

@@ -1,6 +1,6 @@
 import { Lock, Quote } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
-import { clientReviews } from "@/data/reviews";
+import { getReviews } from "@/lib/data/cms";
 import { ChatButton } from "@/components/ui/ChatButtons";
 import { FinalCtaSection } from "@/components/sections/FinalCtaSection";
 
@@ -8,13 +8,14 @@ interface ReviewsPageViewProps {
   locale: Locale;
 }
 
-export function ReviewsPageView({ locale }: ReviewsPageViewProps) {
+export async function ReviewsPageView({ locale }: ReviewsPageViewProps) {
   const isBn = locale === "bn";
+  const allReviews = await getReviews();
   const groups = [
-    clientReviews.slice(0, 3),
-    clientReviews.slice(3, 6),
-    clientReviews.slice(6, 9),
-  ];
+    allReviews.slice(0, 3),
+    allReviews.slice(3, 6),
+    allReviews.slice(6),
+  ].filter((g) => g.length > 0);
 
   const midCtas = isBn
     ? [

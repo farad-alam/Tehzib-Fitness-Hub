@@ -1,7 +1,24 @@
-# Backend & CMS Implementation Plan — Tehzib’s Fitness
+# Backend, CMS & Tracking Implementation Plan — Tehzib Fitness Hub
 
-**Tech Stack:** Next.js (App Router Route Handlers & Server Components), Sanity CMS v3 (Embedded Studio + GROQ + On-Demand ISR), Cloudflare (Workers via `@opennextjs/cloudflare` or Cloudflare Pages, Turnstile, Web Analytics, KV/D1 optional), Resend / Buttondown (Newsletter Delivery).  
-**Goal of Phase 2 (Backend):** Replace the Phase 1 static mock data layer cleanly with Sanity CMS without touching UI components, add spam-proof newsletter & contact/analytics endpoints, enforce technical SEO (`sitemap`, `robots`, JSON-LD, `hreflang`), and deploy globally on Cloudflare's edge network for sub-second loading in Bangladesh, UK, USA, Canada, and Australia.
+**Agreement Reference:** MotionBite × Tehzib’s Fitness — Service Agreement `MB-TF-2026-001` (Premium Package)  
+**Tech Stack:** Next.js 15 (App Router, TypeScript), Sanity CMS v3 (Embedded Studio at `/studio`, GROQ, On-Demand ISR), Cloudflare (Workers via `@opennextjs/cloudflare`, Turnstile, DNS/Email Auth), Resend (Client-Owned Subscriber List + Automated Welcome Email), GA4, Meta Pixel, Google Search Console.  
+**Development Branch:** `feat/backend` (isolated from `main` so the client’s live `tehzib-fitness-hub.pages.dev` preview remains untouched until approval).
+
+---
+
+## 0. Agreement Compliance Matrix (`MB-TF-2026-001`)
+
+Every contractual deliverable in the signed agreement is explicitly mapped below:
+
+| Agreement Deliverable | Implementation Coverage in This Plan |
+| --- | --- |
+| **Next.js Website (Mobile PageSpeed 90+)** | Self-hosted fonts, WebP assets, edge caching on Cloudflare Workers, non-blocking third-party scripts (`afterInteractive` / `lazyOnload`), Lighthouse Mobile ≥ 90 verification. |
+| **Full-Control Sanity Admin Panel (Navbar to Footer)** | Every page, section, navbar item, footer link, logo, photo, bio, credential, article, review, program, FAQ, and legal doc is editable in `/studio` without a developer. |
+| **WhatsApp Integration + Lead Source Tracking** | Prefilled WhatsApp chat on every CTA button carrying an automatic **page & section source tag** right inside the message + GA4/Meta Pixel/API event tracking. |
+| **Tracking & Analytics (GA4, Meta Pixel, GSC)** | Google Analytics 4, Meta (Facebook) Pixel with custom conversion events, and Google Search Console verification + sitemap submission — all tested before launch. |
+| **Newsletter (Welcome Email + Client-Owned List)** | Signup boxes on site & articles, Cloudflare Turnstile spam guard, automated bilingual **Welcome Email**, and a **Client-owned** subscriber list (exportable CSV anytime) with SPF/DKIM/DMARC DNS auth. |
+| **Full Technical SEO + On-Page SEO + AEO** | Dynamic `sitemap.ts`, `robots.ts`, `hreflang`, rich JSON-LD (`Person`, `FAQPage`, `Article`, `BreadcrumbList`, `ProfessionalService`), `llms.txt` for AI Answer Engines (AEO), dynamic OG cards. |
+| **Handover, User Guide & Training** | Clear Sanity Admin User Guide + Launch QA checklist verifying every integration. |
 
 ---
 
@@ -11,173 +28,175 @@
 flowchart LR
     Coach["Tehzib / Moderator"] --> Studio["Sanity Studio (/studio)"]
     Studio --> Sanity["Sanity Content Lake"]
-    Sanity -- "GROQ + CDN" --> NextApp["Next.js App on Cloudflare Edge"]
-    Sanity -- "Webhook (HMAC verified)" --> Revalidate["/api/revalidate (On-Demand ISR)"]
+    Sanity -- "GROQ + Cache Tags" --> NextApp["Next.js App on Cloudflare Workers"]
+    Sanity -- "HMAC Webhook" --> Revalidate["POST /api/revalidate (On-Demand ISR)"]
     Visitor["Visitor (BD / UK / US / CA / AU)"] --> Cloudflare["Cloudflare Edge (DNS, WAF, Cache)"]
     Cloudflare --> NextApp
-    NextApp -- "Prefilled CTA + Click Event" --> Analytics["/api/track & CF Analytics / GA4"]
-    NextApp -- "Turnstile Verified" --> Newsletter["/api/newsletter -> Resend / Audience DB"]
-    Visitor --> Chat["WhatsApp & Facebook Messenger"]
+    NextApp --> Tracking["GA4 + Meta Pixel + /api/track"]
+    NextApp -- "Turnstile Verified" --> Newsletter["POST /api/newsletter"]
+    Newsletter --> Resend["Client-Owned Audience + Auto Welcome Email"]
+    Visitor -- "Prefilled Source-Tagged Chat" --> Chat["WhatsApp (+880 1328-771199) & Messenger"]
 ```
 
 ---
 
-## 2. Sanity CMS Content Architecture
+## 2. Full-Control Sanity CMS Architecture (Navbar to Footer)
 
-### 2.1 Document Schemas (`sanity/schemas/`)
+To fulfill **"Full control: the Client can edit every page and section, from navbar to footer, without a developer"**, Sanity Studio (`/studio`) will use a clean, non-technical **Custom Desk Structure** organized into 4 intuitive groups:
 
-1. **`siteSettings` (Singleton)**
-   - `whatsappNumber` (string — E.164 format, e.g., `8801XXXXXXXXX`)
-   - `messengerUsername` (string — Facebook page username/ID)
-   - `email` (string)
-   - `facebookUrl` (url)
-   - `mentorshipSlotsTextBn` / `mentorshipSlotsTextEn` (string — e.g., `"প্রতি মাসে ৪–৫ জন নতুন মেন্টরশিপ ক্লায়েন্ট নেওয়া হয়।"` — toggleable boolean `showCapacityNote` so Tehzib can turn it off instantly if capacity changes)
-   - `stats` (object: `clientsCoached`, `facebookFollowers`, `countriesList`)
-   - `replyTimeTextBn` / `replyTimeTextEn`
-   - `chatTemplates` (object: `heroBn`, `heroEn`, `mentorshipBn`, `mentorshipEn`, `consultancyBn`, `consultancyEn`, `articleBn`, `articleEn`)
+### Group A — Global & Site-Wide (`Singletons`)
+1. **`siteSettings` (Navbar, Footer, Branding, Contacts & Tracking)**
+   - **Branding:** Brand name (BN/EN), tagline (BN/EN), Header logo mark, Footer full logo, Coach portrait & avatar.
+   - **Navbar:** Editable navigation links array (`labelBn`, `labelEn`, `href`, `visible`), language toggle visibility, Header WhatsApp button label.
+   - **Mobile Sticky Bar:** WhatsApp & Messenger button labels (BN/EN) + enable/disable toggle.
+   - **Footer:** Footer bio (BN/EN), editable page link columns, legal links, social links (Facebook page, Messenger, WhatsApp, Email), copyright line.
+   - **WhatsApp & Messenger Config:** WhatsApp number (`8801328771199`), Messenger handle, prefilled message templates per intent (BN/EN) with `{page}` and `{title}` placeholders.
+   - **Analytics & Verification IDs (optional Sanity override / env fallback):** GA4 Measurement ID, Meta Pixel ID, Google Search Console verification token.
+   - **Capacity Notice Toggle:** `showMentorshipCapacity` (boolean) + editable text (BN/EN) so Tehzib can toggle `"প্রতি মাসে ৪–৫ জন নতুন মেন্টরশিপ ক্লায়েন্ট নেওয়া হয়"` anytime.
 
-2. **`article` (Primary SEO Engine)**
-   - `title` (string, required)
-   - `slug` (slug, unique per language)
-   - `language` (`'bn' | 'en'`)
-   - `translationOf` (reference to counterpart `article` for automatic `hreflang` linking!)
-   - `topic` (reference to `topic` — one of the 4 core topics)
-   - `excerpt` (text, 140–180 chars)
-   - `shortAnswer` (text — **required**, rendered in the top 3-line summary box per SEO rules)
-   - `coverImage` (Sanity image with `alt` text & hotspot)
-   - `readingTimeMinutes` (number — auto-calculable fallback)
-   - `publishedAt` / `updatedAt` (datetime)
-   - `featured` (boolean)
-   - `author` (reference to `author` — Tehzib Rahman)
-   - `medicalReviewer` (optional object: `name`, `credentials`, `reviewedAt` — supports the "Doctor check needed" requirement in the content plan!)
-   - `body` (Portable Text with custom blocks):
-     - Standard headings (`h2`, `h3` -> auto-generates Table of Contents with deterministic anchor IDs)
-     - `keyTakeawayBox` ("মূল কথা" callout block)
-     - `dataTable` (structured rows/columns for Bangladeshi food protein charts & workout routines)
-     - `inlineCta` (optional mid-article coaching prompt)
-     - `imageWithCaption` (lazy-loaded WebP via Sanity CDN)
-   - `sources` (array of `{ title, publisher, url }`)
-   - `seo` (object: `metaTitle`, `metaDescription`, `focusKeyword`, `ogImage`, `noIndex`)
+### Group B — Editable Page Content (`Singletons`, Bilingual BN + EN)
+2. **`homePage`** — Full control over all 10 sections:
+   - Hero (eyebrow, headline, subtext, CTA labels, reassurance text, photo caption & badge)
+   - Proof Strip (4 editable stat items + pinned review reference)
+   - Empathy / "Is This You?" (eyebrow, heading, bullet list, closing line, CTA label)
+   - Coaching Method (heading, subheading, 4 pillar cards)
+   - Reviews Section header & privacy note
+   - Programs Section header, capacity note, pricing transparency note
+   - How It Works (heading, subheading, 5 editable steps)
+   - About Preview (heading, subheading, bio text, link label)
+   - Newsletter Box copy (heading, subheading, button text, success message)
+   - Final CTA Banner (heading, text, button labels)
+3. **`coachingPage`** — Hero copy, "Who I Help" 3 audience cards, Two-Part Payment card, Privacy Assurance card.
+4. **`aboutPage`** — Hero copy, full story paragraphs, philosophy section, "Why I write" card, and note under credentials.
+5. **`reviewsPage`** — Page intro copy, privacy badge text, and mid-page CTA banners shown after every 3 reviews.
+6. **`contactPage`** — Hero copy, reply-time notice, WhatsApp/Messenger/Email card descriptions.
 
-3. **`topic` (4 Core Topics)**
-   - `titleBn`, `titleEn`, `slug`, `descriptionBn`, `descriptionEn`, `accentColorToken`, `order`
+### Group C — Dynamic Content Collections
+7. **`article`** (Primary SEO & AEO Engine)
+   - `title`, `slug`, `language` (`bn | en`), `translationOf` (reference for `hreflang`), `topic` (ref), `excerpt`, `shortAnswer` (**required 3-line AEO answer box**), `coverImage` (optional override; falls back to topic artwork), `readingTime`, `publishedAt`, `updatedAt`, `featured`, `medicalReviewer` (`name`, `credentials`, `reviewedAt`), `body` (Portable Text with H2/H3 auto-ToC, `keyTakeawayBox`, `dataTable`, `inlineCta`, `imageWithCaption`), `sources[]`, `seo` (`metaTitle`, `metaDescription`, `focusKeyword`, `ogImage`, `noIndex`).
+8. **`topic`** — The 4 core topics (`titleBn`, `titleEn`, `slug`, `descriptionBn`, `descriptionEn`, `tintBg`, `order`).
+9. **`review`** — Text-only client reviews (`clientName`, `occupation`, `location`, `quote`, `language`, `program`, `isProofStripLead`, `isHomeFeatured`, `order`).
+10. **`program`** — Mentorship & Consultancy (`key`, `highlighted`, `badgeBn/En`, `titleBn/En`, `subtitleBn/En`, `forWhomBn/En`, `durationBn/En`, `includedBn[]/En[]`, `ctaLabelBn/En`, `order`).
+11. **`faqItem`** — (`questionBn`, `questionEn`, `answerBn`, `answerEn`, `showOnHome`, `showOnCoaching`, `showOnContact`, `order`).
+12. **`credential`** — Professional Certifications (ISSA, NESTA) + scanned certificate image upload (`title`, `issuer`, `statusBn/En`, `detailBn/En`, `badgeCode`, `certificateImage`, `order`).
+13. **`universityCoursework`** — Online University Coursework (CU Boulder, CUHK, Stanford) (`university`, `course`, `certificateImage`, `order`).
 
-4. **`review` (Social Proof — Text Only, Zero Photos)**
-   - `clientName` (string, required)
-   - `occupation` (string, required — e.g. `housewife`, `Doctor, Researcher`)
-   - `quote` (text, required — preserved verbatim)
-   - `language` (`'bn' | 'en'`)
-   - `programType` (`'mentorship' | 'consultancy' | 'general'`)
-   - `isHeroProofReview` (boolean — pins Mohammad Masumul Haque under Proof Strip)
-   - `isFeaturedOnHome` (boolean — pins top 3)
-   - `order` (number)
+### Group D — Legal Pages
+14. **`legalPage`** — `privacy`, `terms`, `health-disclaimer` (`titleBn/En`, `updatedAtBn/En`, `introBn/En`, `sectionsBn[]/En[]`).
 
-5. **`program` (Mentorship & Consultancy)**
-   - `key` (`'mentorship' | 'consultancy'`)
-   - `isHighlighted` (boolean)
-   - `badgeBn` / `badgeEn`
-   - `titleBn` / `titleEn`
-   - `forWhomBn` / `forWhomEn`
-   - `durationBn` / `durationEn`
-   - `featuresBn[]` / `featuresEn[]`
-   - `ctaLabelBn` / `ctaLabelEn`
-   - `order` (number)
-
-6. **`faqItem`**
-   - `questionBn`, `questionEn`, `answerBn`, `answerEn`, `showOnHome` (boolean), `showOnCoaching` (boolean), `showOnContact` (boolean), `order`
-
-7. **`credential` (Certificates & Education)**
-   - `title`, `issuer`, `status` (`'completed' | 'in_progress'`), `year`, `certificateImage` (Sanity image), `descriptionBn`, `descriptionEn`, `order`
-
-8. **`legalPage`**
-   - `slug` (`'privacy' | 'terms' | 'health-disclaimer'`), `titleBn`, `titleEn`, `lastUpdated`, `bodyBn` (Portable Text), `bodyEn` (Portable Text)
+### Data Layer & Zero-Downtime Fallback
+- All pages read via `src/lib/data/*` (async server functions using `next-sanity` GROQ queries + Next.js cache tags).
+- If Sanity env vars are not yet configured locally, `src/lib/data/*` gracefully falls back to the Phase 1 TypeScript datasets so builds never break.
+- **One-Time Seed Script (`scripts/seed-sanity.ts`):** Automatically imports all existing Bangla & English content, 9 reviews, 7 articles, ISSA/NESTA certifications, 3 university courses, FAQs, and legal docs into Sanity.
+- **On-Demand ISR (`POST /api/revalidate`):** HMAC-verified Sanity webhook calls `revalidateTag()` on publish/edit so any change Tehzib makes in `/studio` goes live in seconds.
+- **Draft Preview (`GET /api/draft` & `/api/disable-draft`):** Lets Tehzib preview unpublished changes safely.
 
 ---
 
-## 3. Data Fetching & Caching Strategy (Zero-Friction Swap)
+## 3. WhatsApp Integration & Lead Source Tracking
 
-The Phase 1 frontend reads from clean async repository functions (`src/lib/data/*`). In Phase 2, those functions swap from mock data to Sanity GROQ queries with zero UI refactoring:
+To satisfy **"WhatsApp chat on every call-to-action button, with lead source tracking so the Client can see which page each enquiry came from"**:
 
-- **Sanity Client (`src/sanity/client.ts`):** Uses `next-sanity` with `useCdn: true` for published reads and `fetch` cache tags (`tags: ['articles', 'home', 'reviews', 'settings']`).
-- **On-Demand Revalidation (`src/app/api/revalidate/route.ts`):**
-  - Receives Sanity GROQ-powered webhook on document publish/update/delete.
-  - Verifies HMAC signature (`SANITY_REVALIDATE_SECRET`) using Web Crypto API (Cloudflare Workers compatible).
-  - Calls `revalidateTag()` for the affected document type and specific article slug (`article:${slug}`), giving instant updates with static-level edge speed.
-- **Draft Preview Mode (`src/app/api/draft/route.ts`):**
-  - Allows Tehzib to preview draft Bangla/English articles securely from Sanity Studio before publishing.
-
----
-
-## 4. API Routes & Business Logic (Edge-Compatible)
-
-All Route Handlers will run cleanly on Cloudflare Workers (Web Standard APIs only — no Node-only native modules):
-
-### 4.1 Newsletter Subscription (`POST /api/newsletter`)
-- **Input:** `{ email: string, locale: 'bn' | 'en', turnstileToken: string, sourcePath: string }`
-- **Protection:**
-  1. Strict Zod validation + disposable email guard.
-  2. Cloudflare Turnstile server-side verification (`https://challenges.cloudflare.com/turnstile/v0/siteverify`).
-  3. Cloudflare Rate Limiting rule (e.g., max 5 requests / 10 min per IP).
-- **Storage / Delivery:** Adds contact to **Resend Audiences** (or **MailerLite / Buttondown** — free tier supports early growth and one-click broadcast when a new article publishes) tagged with `locale: bn | en`.
-- **Optional Automation:** Sanity webhook triggers a draft broadcast email in Resend/MailerLite when a new article is published (approved by Tehzib before sending so there is never spam).
-
-### 4.2 Conversion & CTA Click Attribution (`POST /api/track`)
-Directly supports the plan's **"What to measure after launch"** KPIs:
-- Tracks every WhatsApp & Messenger button click by:
-  - `page` (`/`, `/coaching`, `/articles/pet-komano`, etc.)
-  - `buttonId` (`hero_wa`, `hero_msg`, `empathy_wa`, `mentorship_wa`, `consultancy_wa`, `article_inline_wa`, `mobile_bar_wa`, `final_cta_wa`)
-  - `locale` (`bn` | `en`)
-  - `channel` (`whatsapp` | `messenger`)
-- Uses `navigator.sendBeacon()` on click (zero navigation delay) to:
-  1. Fire GA4 custom event (`chat_cta_click`) AND/OR
-  2. Record lightweight aggregated counts in **Cloudflare Analytics Engine** (or Cloudflare D1 `cta_events` table) for a simple private dashboard showing exact clicks per page and button!
-- Appends a clean invisible/natural source tag or readable prefix in the prefilled WhatsApp message (`ওয়েবসাইট থেকে লিখছি`) so the moderator can easily tag website leads in WhatsApp Business labels.
-
-### 4.3 Dynamic Article Search
-- **Phase 2A (0–200 articles):** Fetch lightweight article index (`title`, `slug`, `excerpt`, `topic`, `keywords`, `readingTime`) cached at edge; instant zero-latency client filtering supporting both Bangla script and Banglish keywords (e.g., `ojon komanor upay`).
-- **Phase 2B (200+ articles):** Dedicated `GET /api/articles/search?q=...&topic=...&lang=...` powered by Sanity GROQ `match` scoring with edge cache headers (`s-maxage=60, stale-while-revalidate=300`).
+1. **Page-Aware Prefilled WhatsApp Messages (Visible Directly to Coach/Moderator):**
+   - Every `ChatButton` automatically passes the current page/source context into the prefilled `wa.me/8801328771199?text=...` message:
+     - Home Hero: `... [পেজ: হোম — হিরো]` / `[Page: Home - Hero]`
+     - Coaching Mentorship: `... [পেজ: কোচিং — মেন্টরশিপ]` / `[Page: Coaching - Mentorship]`
+     - Reviews Mid-CTA: `... [পেজ: রিভিউ]` / `[Page: Reviews]`
+     - Specific Article: `আসসালামু আলাইকুম। আমি “[article title]” লেখাটা পড়ে মেসেজ দিচ্ছি। আমার প্রশ্ন: ___ [পেজ: আর্টিকেল]`
+     - Mobile Sticky Bar: dynamically detects `usePathname()` so even sticky-bar clicks report the exact current page!
+2. **Tri-Layer Conversion Tracking on Click:**
+   - **Google Analytics 4:** Fires `whatsapp_lead_click` & `messenger_lead_click` events with `{ page_path, button_id, intent, locale }`.
+   - **Meta Pixel:** Fires standard `Contact` (and `Lead` for Mentorship/Consultancy buttons) with `{ content_name: page_path, content_category: intent }`.
+   - **Server/Edge Endpoint (`POST /api/track`):** Non-blocking `navigator.sendBeacon()` logs lightweight click telemetry (compatible with Cloudflare Analytics Engine / D1).
 
 ---
 
-## 5. Technical SEO & Internationalization Engine
+## 4. Tracking & Analytics Setup (GA4, Meta Pixel, Google Search Console)
 
-1. **Hreflang & Canonical Alternates:** Every page outputs `<link rel="alternate" hreflang="bn" ... />`, `<link rel="alternate" hreflang="en" ... />`, and `x-default` pointing to `/` (Bangla primary).
-2. **Dynamic `sitemap.ts`:** Auto-generates XML sitemap for all static Bangla & English routes + all Sanity published articles with `lastModified` and `alternates.languages`.
-3. **Dynamic `robots.ts`:** Allows full indexing, disallows `/studio` and `/api/*`, references `https://tehzibfitnesshub.com/sitemap.xml`.
-4. **Structured Data (JSON-LD):**
-   - Home / About: `Person` + `HealthAndBeautyBusiness` / `ProfessionalService` schema (credentials, social profiles, service areas: BD, UK, US, CA, AU).
-   - Home / Coaching / Contact: `FAQPage` schema for rich search snippets.
-   - Article Pages: `Article` + `BreadcrumbList` schema with `author`, optional `reviewedBy` (Doctor), `datePublished`, `dateModified`, and `inLanguage`.
-5. **Dynamic OpenGraph Images (`opengraph-image.tsx`):** Auto-generates crisp Bangla/English branded share cards for Facebook (critical because Tehzib shares every new article to 115k+ Facebook followers!).
+All tracking scripts will be loaded with performance-first Next.js strategies (`afterInteractive`) to protect the **Mobile PageSpeed 90+** commitment:
+
+1. **Google Analytics 4 (GA4):**
+   - Integrated via `@next/third-parties/google` (`<GoogleAnalytics gaId={...} />`) in root layout.
+   - Custom events wired across client components:
+     - `whatsapp_lead_click` (page, button_id, intent, locale)
+     - `messenger_lead_click` (page, button_id, intent, locale)
+     - `newsletter_subscribe` (locale, source_page)
+     - `article_share` (method: facebook/whatsapp/copy, article_slug)
+     - `language_switch` (from_locale, to_locale)
+   - Tested in **GA4 DebugView & Realtime**.
+
+2. **Meta Pixel (Facebook Pixel):**
+   - Dedicated `src/components/analytics/MetaPixel.tsx` component loaded cleanly with `next/script` (`strategy="afterInteractive"`), plus `<noscript>` fallback pixel.
+   - Automatically tracks `PageView` on initial load and every Next.js App Router client navigation (`usePathname` listener).
+   - Fires standard Meta events for ad retargeting & optimization:
+     - `ViewContent` on `/coaching` and `/articles/[slug]`
+     - `Contact` on every WhatsApp / Messenger CTA click (with `content_name` = page path & button ID)
+     - `Lead` on Mentorship & Consultancy CTA clicks
+     - `CompleteRegistration` on successful newsletter signup
+   - Tested with **Meta Pixel Helper** Chrome extension and **Meta Events Manager → Test Events**.
+
+3. **Google Search Console (GSC):**
+   - Site ownership verified via DNS TXT record on Cloudflare DNS (cleanest, zero HTML bloat) AND/OR Next.js `metadata.verification.google`.
+   - Submit `https://tehzibfitnesshub.com/sitemap.xml` immediately after domain cutover.
+   - Inspect and request indexing for `/` (Bangla), `/en` (English), `/coaching`, and all launch articles.
 
 ---
 
-## 6. Cloudflare Deployment & Infrastructure Plan
+## 5. Newsletter System (Welcome Email + Client-Owned Subscriber List)
 
-- **Hosting Adapter:** `@opennextjs/cloudflare` deploying Next.js App Router to **Cloudflare Workers** with static assets served via Cloudflare Assets CDN.
-- **DNS & SSL:** Custom domain (`tehzibfitnesshub.com` or chosen domain) managed on Cloudflare DNS with Full (Strict) TLS, HTTP/3, Brotli compression, and Early Hints enabled.
-- **Image Optimization:** Sanity Image CDN (`cdn.sanity.io` with `auto=format`, WebP/AVIF, responsive `srcSet`) + Cloudflare Polish/Cache for local static assets.
-- **Security & Spam Protection:**
-  - Cloudflare WAF managed rules + rate limiting on `/api/*`.
-  - Cloudflare Turnstile on newsletter form.
-  - Strict Security Headers (`Content-Security-Policy`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`).
-- **Environment Variables (Cloudflare Secrets + `.env.local`):**
-  - `NEXT_PUBLIC_SANITY_PROJECT_ID`
-  - `NEXT_PUBLIC_SANITY_DATASET`
-  - `SANITY_API_READ_TOKEN`
-  - `SANITY_REVALIDATE_SECRET`
-  - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
-  - `TURNSTILE_SECRET_KEY`
-  - `RESEND_API_KEY`
-  - `RESEND_AUDIENCE_ID`
+To satisfy **"Signup box on the website and blogs, with a welcome email and a subscriber list owned by the Client"**:
+
+- **Endpoint:** `POST /api/newsletter` (Edge-compatible Route Handler).
+- **Flow:**
+  1. Validates `{ email, locale, sourcePath, turnstileToken }` using **Zod**.
+  2. Verifies **Cloudflare Turnstile** token server-side (`siteverify`) to block bots without annoying CAPTCHAs.
+  3. Adds the subscriber to a **Client-Owned Resend Audience** (account created under Tehzib’s email/ownership, with one-click CSV export and unsubscribe management) tagged with `locale` (`bn` / `en`) and `sourcePath`.
+  4. Immediately triggers an **Automated Welcome Email** via Resend (`from: Tehzib Fitness Hub <hello@tehzibfitnesshub.com>`):
+     - **Bangla Welcome Email** (for Bangla signups): Warm welcome from Tehzib, links to the top 3 starter guides (belly fat, home food diet chart, dumbbell starter plan), and direct WhatsApp coaching link.
+     - **English Welcome Email** (for `/en` signups): Natural English welcome, starter guides, and WhatsApp link.
+- **Email Deliverability:** Configure SPF, DKIM, and DMARC records on Cloudflare DNS for `tehzibfitnesshub.com`.
+
+---
+
+## 6. Technical SEO, On-Page SEO & AEO (Answer Engine Optimization)
+
+1. **`src/app/sitemap.ts`:** Dynamic XML sitemap combining all static Bangla/English pages + all published Sanity articles with `lastModified` and `alternates.languages` (`bn`, `en`).
+2. **`src/app/robots.ts`:** Allows full crawling of public routes, disallows `/studio` and `/api/*`, references `sitemap.xml`.
+3. **Structured Data (JSON-LD):**
+   - `Person` schema for Tehzib Rahman (`hasCredential`: ISSA Health Coach, NESTA Fitness Nutrition Coach; `alumniOf` / coursework: CU Boulder, CUHK, Stanford; `sameAs`: Facebook page).
+   - `ProfessionalService` schema (Online Fitness & Nutrition Coaching serving BD, UK, US, CA, AU).
+   - `FAQPage` schema on Home, Coaching, and Contact pages.
+   - `Article` + `BreadcrumbList` schema on every article (including `author`, `datePublished`, `dateModified`, `inLanguage`, and optional `reviewedBy` doctor).
+4. **AEO (Answer Engine Optimization):**
+   - Every article opens with a concise 3-line **Short Answer** block formatted for Featured Snippets and AI Overviews.
+   - Dedicated `public/llms.txt` (or dynamic `/llms.txt` route) giving AI assistants structured summaries of Tehzib’s coaching, credentials, privacy policy, and key Bangla/English guides.
+5. **Dynamic OpenGraph Share Cards (`opengraph-image.tsx`):** Branded forest-green & terracotta cards for crisp Facebook link previews.
+
+---
+
+## 7. Performance (Mobile PageSpeed 90+ Target) & Cloudflare Deployment
+
+- **Adapter:** `@opennextjs/cloudflare` deploying to **Cloudflare Workers** (with static assets served from Cloudflare Edge).
+- **Staging vs Production:**
+  - `main` stays on Cloudflare Pages (`tehzib-fitness-hub.pages.dev`) while Tehzib reviews the frontend.
+  - `feat/backend` deploys to a staging Worker (`tehzib-fitness-hub-staging.*.workers.dev`) for full QA of Sanity Studio, Meta Pixel, GA4, Welcome Email, and PageSpeed 90+ audit.
+  - After client approval, merge `feat/backend` → `main` and cut over custom domain `tehzibfitnesshub.com` with Full (Strict) TLS, HTTP/3, Brotli, and Security Headers (`CSP`, `X-Frame-Options`, `Referrer-Policy`).
+- **Environment Variables:**
+  - `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`, `SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`
   - `NEXT_PUBLIC_GA_MEASUREMENT_ID`
+  - `NEXT_PUBLIC_META_PIXEL_ID`
+  - `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`
+  - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`
+  - `RESEND_API_KEY`, `RESEND_AUDIENCE_ID`, `RESEND_FROM_EMAIL`
   - `NEXT_PUBLIC_SITE_URL`
 
 ---
 
-## 7. Backend Implementation Sequence (After Client Approves Frontend)
+## 8. Handover, Training & Launch QA Checklist
 
-1. **Week 1 — Sanity Setup & Content Modeling:** Initialize Sanity project, deploy `/studio`, define all 8 schemas, import the initial Bangla/English copy, 9 reviews, and first batch of articles.
-2. **Week 1–2 — Data Layer Integration:** Connect `src/lib/data/*` to Sanity GROQ queries, implement Portable Text renderer (tables, takeaway boxes, ToC extraction), wire `/api/revalidate` and draft preview.
-3. **Week 2 — APIs, Tracking & SEO:** Build `/api/newsletter` (Turnstile + Resend), `/api/track` (CTA attribution + GA4), dynamic `sitemap.ts`, JSON-LD schemas, and Facebook OpenGraph card generator.
-4. **Week 3 — Cloudflare Production Deployment & QA:** Configure `@opennextjs/cloudflare`, bind secrets & custom domain, verify Core Web Vitals (LCP < 1.8s on 4G Bangladesh mobile), test Messenger prefill behavior on iOS/Android, verify Google Search Console & Facebook Sharing Debugger.
+- [ ] Sanity Admin Panel: verify Tehzib can edit navbar, hero, programs, FAQs, articles, and footer without a developer, and changes reflect live via `/api/revalidate`.
+- [ ] WhatsApp Lead Source: test clicking Hero, Mentorship, Consultancy, Article, and Mobile Sticky Bar buttons — confirm each prefilled message clearly identifies the source page.
+- [ ] Tracking QA: verify GA4 Realtime events, Meta Pixel Helper / Test Events (`PageView`, `Contact`, `Lead`, `CompleteRegistration`), and Google Search Console sitemap status.
+- [ ] Newsletter QA: submit real test email → confirm Turnstile passes, contact appears in Tehzib’s Resend Audience, and Welcome Email lands in Primary Inbox.
+- [ ] Speed QA: run Google PageSpeed Insights on Mobile for `/` and `/articles/[slug]` → confirm score **90+**.
+- [ ] Deliver concise **Sanity Admin User Guide** + conduct 1-on-1 handover training session.

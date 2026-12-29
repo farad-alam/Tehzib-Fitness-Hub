@@ -1,15 +1,21 @@
 import Image from "next/image";
 import { Award, ShieldCheck } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
-import { homeCopy } from "@/data/home-copy";
+import { homeCopy, type LocaleHomeCopy } from "@/data/home-copy";
 import { ChatButton } from "@/components/ui/ChatButtons";
 
 interface HeroSectionProps {
   locale: Locale;
+  heroData?: LocaleHomeCopy["hero"];
+  portraitUrl?: string;
 }
 
-export function HeroSection({ locale }: HeroSectionProps) {
-  const { hero } = homeCopy[locale];
+export function HeroSection({
+  locale,
+  heroData,
+  portraitUrl = "/images/tehzib-portrait.webp",
+}: HeroSectionProps) {
+  const hero = heroData || homeCopy[locale].hero;
 
   return (
     <section
@@ -79,7 +85,7 @@ export function HeroSection({ locale }: HeroSectionProps) {
           <div className="relative mx-auto max-w-[420px] overflow-hidden rounded-[24px] border border-[#E4E2DA] bg-white p-3.5 shadow-[0_14px_40px_rgba(31,77,58,0.10)]">
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px] bg-[#E6EEE9]">
               <Image
-                src="/images/tehzib-portrait.webp"
+                src={portraitUrl}
                 alt={
                   locale === "bn"
                     ? "তেহজীব রহমান — হেলথ ও স্ট্রেংথ ট্রেইনিং কোচ"

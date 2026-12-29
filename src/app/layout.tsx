@@ -5,6 +5,9 @@ import {
   Noto_Serif_Bengali,
   Plus_Jakarta_Sans,
 } from "next/font/google";
+import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
+import { getSiteSettings } from "@/lib/data/cms";
+import { SITE_URL } from "@/lib/i18n";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -35,20 +38,30 @@ const fraunces = Fraunces({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "তেহজীব রহমান | অনলাইন ফিটনেস কোচ (Online Fitness Coach)",
-    template: "%s | Tehzib’s Fitness",
-  },
-  description:
-    "Online fitness coach ও personal trainer, Bangladesh। ঘরে বা জিমে, আপনার জীবনের সাথে মানানসই এক্সারসাইজ ও খাবারের প্ল্যান। ৮০০+ মানুষকে অনলাইনে কোচিং। হোয়াটসঅ্যাপে কথা বলুন।",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
 
-export default function RootLayout({
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: "তেহজীব রহমান | অনলাইন ফিটনেস কোচ (Online Fitness Coach)",
+      template: "%s | Tehzib Fitness Hub",
+    },
+    description:
+      "Online fitness coach ও personal trainer, Bangladesh। ঘরে বা জিমে, আপনার জীবনের সাথে মানানসই এক্সারসাইজ ও খাবারের প্ল্যান। ৮০০+ মানুষকে অনলাইনে কোচিং। হোয়াটসঅ্যাপে কথা বলুন।",
+    verification: settings.googleSiteVerification
+      ? { google: settings.googleSiteVerification }
+      : undefined,
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await getSiteSettings();
+
   return (
     <html
       lang="bn"
@@ -56,6 +69,10 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-[#F7F6F2] text-[#1B1F1C] antialiased">
         {children}
+        <AnalyticsProvider
+          gaMeasurementId={settings.gaMeasurementId}
+          metaPixelId={settings.metaPixelId}
+        />
       </body>
     </html>
   );

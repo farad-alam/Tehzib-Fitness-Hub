@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n";
-import { getArticlesForLocale } from "@/data/articles";
+import { getArticles } from "@/lib/data/cms";
 import { ArticlesBrowser } from "@/components/articles/ArticlesBrowser";
 import { NewsletterSection } from "@/components/sections/NewsletterSection";
 import { FinalCtaSection } from "@/components/sections/FinalCtaSection";
@@ -8,9 +8,9 @@ interface ArticlesHubViewProps {
   locale: Locale;
 }
 
-export function ArticlesHubView({ locale }: ArticlesHubViewProps) {
+export async function ArticlesHubView({ locale }: ArticlesHubViewProps) {
   const isBn = locale === "bn";
-  const list = getArticlesForLocale(locale);
+  const list = await getArticles(locale);
 
   return (
     <>

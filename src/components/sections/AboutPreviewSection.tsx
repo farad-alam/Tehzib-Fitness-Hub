@@ -3,14 +3,20 @@ import Link from "next/link";
 import { ArrowRight, Award, GraduationCap } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { localizedPath } from "@/lib/i18n";
-import { homeCopy } from "@/data/home-copy";
+import { homeCopy, type LocaleHomeCopy } from "@/data/home-copy";
 
 interface AboutPreviewSectionProps {
   locale: Locale;
+  aboutData?: LocaleHomeCopy["about"];
+  portraitUrl?: string;
 }
 
-export function AboutPreviewSection({ locale }: AboutPreviewSectionProps) {
-  const { about } = homeCopy[locale];
+export function AboutPreviewSection({
+  locale,
+  aboutData,
+  portraitUrl = "/images/tehzib-portrait.webp",
+}: AboutPreviewSectionProps) {
+  const about = aboutData || homeCopy[locale].about;
 
   return (
     <section
@@ -23,7 +29,7 @@ export function AboutPreviewSection({ locale }: AboutPreviewSectionProps) {
           <div className="lg:col-span-5">
             <div className="relative mx-auto aspect-[4/5] max-w-[390px] overflow-hidden rounded-[22px] border border-[#E4E2DA] bg-[#E6EEE9] shadow-sm">
               <Image
-                src="/images/tehzib-portrait.webp"
+                src={portraitUrl}
                 alt={locale === "bn" ? "তেহজীব রহমান" : "Tehzib Rahman"}
                 fill
                 sizes="(max-width: 1024px) 100vw, 390px"

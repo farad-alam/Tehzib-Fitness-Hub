@@ -23,6 +23,7 @@ import { ChatButton } from "@/components/ui/ChatButtons";
 import { ShareButtons } from "@/components/articles/ShareButtons";
 import { ArticleCard } from "@/components/articles/ArticleCard";
 import { NewsletterSection } from "@/components/sections/NewsletterSection";
+import { JsonLd, buildArticleJsonLd } from "@/components/seo/JsonLd";
 
 interface ArticleReaderViewProps {
   article: ArticleItem;
@@ -41,6 +42,7 @@ export function ArticleReaderView({ article, locale }: ArticleReaderViewProps) {
 
   return (
     <div className="mx-auto max-w-[1200px] px-5 py-10 sm:px-8 md:py-14">
+      <JsonLd data={buildArticleJsonLd(article, locale)} />
       <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
         {/* MAIN ARTICLE COLUMN */}
         <article

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/i18n";
+import { trackArticleShare } from "@/lib/analytics";
 
 interface ShareButtonsProps {
   title: string;
@@ -22,6 +23,7 @@ export function ShareButtons({ title, path, locale }: ShareButtonsProps) {
         typeof window !== "undefined" ? window.location.href : fullUrl
       );
       setCopied(true);
+      trackArticleShare("copy", path, locale);
       setTimeout(() => setCopied(false), 2400);
     } catch {
       setCopied(false);
@@ -45,6 +47,7 @@ export function ShareButtons({ title, path, locale }: ShareButtonsProps) {
         href={fbUrl}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackArticleShare("facebook", path, locale)}
         className="inline-flex min-h-[42px] items-center rounded-full border border-[#D5D9D3] bg-white px-4 font-semibold text-[#1F4D3A] transition-colors hover:border-[#1F4D3A] hover:bg-[#E6EEE9]"
       >
         Facebook
@@ -53,6 +56,7 @@ export function ShareButtons({ title, path, locale }: ShareButtonsProps) {
         href={waShareUrl}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackArticleShare("whatsapp", path, locale)}
         className="inline-flex min-h-[42px] items-center rounded-full border border-[#D5D9D3] bg-white px-4 font-semibold text-[#1F4D3A] transition-colors hover:border-[#1F4D3A] hover:bg-[#E6EEE9]"
       >
         WhatsApp

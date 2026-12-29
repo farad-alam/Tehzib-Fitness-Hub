@@ -1,5 +1,9 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
 import { buildMessengerUrl, buildWhatsAppUrl } from "@/lib/chat-links";
+import { trackChatLeadClick } from "@/lib/analytics";
 import { MessengerIcon, WhatsAppIcon } from "@/components/ui/ChatButtons";
 
 interface MobileChatBarProps {
@@ -7,8 +11,17 @@ interface MobileChatBarProps {
 }
 
 export function MobileChatBar({ locale }: MobileChatBarProps) {
-  const waHref = buildWhatsAppUrl({ intent: "hero", locale });
-  const msgHref = buildMessengerUrl({ intent: "hero", locale });
+  const pathname = usePathname() || (locale === "bn" ? "/" : "/en");
+  const waHref = buildWhatsAppUrl({
+    intent: "hero",
+    locale,
+    sourcePage: pathname,
+  });
+  const msgHref = buildMessengerUrl({
+    intent: "hero",
+    locale,
+    sourcePage: pathname,
+  });
 
   return (
     <div
@@ -22,6 +35,15 @@ export function MobileChatBar({ locale }: MobileChatBarProps) {
           href={waHref}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            trackChatLeadClick({
+              channel: "whatsapp",
+              intent: "hero",
+              ctaId: "mobile_sticky_wa",
+              pagePath: pathname,
+              locale,
+            })
+          }
           data-cta-channel="whatsapp"
           data-cta-id="mobile_sticky_wa"
           className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#1F4D3A] px-4 text-[15px] font-bold text-white shadow-sm active:scale-[0.98]"
@@ -33,6 +55,15 @@ export function MobileChatBar({ locale }: MobileChatBarProps) {
           href={msgHref}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            trackChatLeadClick({
+              channel: "messenger",
+              intent: "hero",
+              ctaId: "mobile_sticky_msg",
+              pagePath: pathname,
+              locale,
+            })
+          }
           data-cta-channel="messenger"
           data-cta-id="mobile_sticky_msg"
           className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border-2 border-[#1F4D3A] bg-white px-4 text-[15px] font-bold text-[#1F4D3A] active:scale-[0.98]"
