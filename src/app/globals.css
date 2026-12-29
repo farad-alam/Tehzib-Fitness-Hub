@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-canvas: #F7F6F2;
+  --color-surface: #FFFFFF;
+  --color-forest: #1F4D3A;
+  --color-forest-dark: #163828;
+  --color-forest-mid: #2C6650;
+  --color-sage: #E6EEE9;
+  --color-sage-mid: #D6E6DC;
+  --color-terracotta: #D9792B;
+  --color-terracotta-dark: #B85F1B;
+  --color-peach: #FBE9DA;
+  --color-peach-mid: #F3D9C4;
+  --color-stone-border: #E4E2DA;
+  --color-stone-strong: #D5D9D3;
+  --color-ink: #1B1F1C;
+  --color-ink-secondary: #3E4541;
+  --color-ink-muted: #5B625D;
+
+  --font-bn-sans: var(--font-hind-siliguri), system-ui, sans-serif;
+  --font-bn-display: var(--font-noto-serif-bn), var(--font-hind-siliguri), Georgia, serif;
+  --font-en-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-en-display: var(--font-fraunces), Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #F7F6F2;
+  color: #1B1F1C;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: #F7F6F2;
+  color: #1B1F1C;
+  overflow-x: hidden;
+}
+
+.locale-bn {
+  font-family: var(--font-hind-siliguri), var(--font-jakarta), system-ui, sans-serif;
+  line-height: 1.7;
+}
+
+.locale-bn .font-display {
+  font-family: var(--font-noto-serif-bn), var(--font-hind-siliguri), Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+.locale-en {
+  font-family: var(--font-jakarta), var(--font-hind-siliguri), system-ui, sans-serif;
+  line-height: 1.65;
+}
+
+.locale-en .font-display {
+  font-family: var(--font-fraunces), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+/* Explicit Bangla font helper for mixed-language reviews/quotes inside English pages */
+.font-bn {
+  font-family: var(--font-hind-siliguri), system-ui, sans-serif;
+}
+
+.font-en {
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+}
+
+/* Accessible focus outlines */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #D9792B;
+  outline-offset: 2px;
+}
+
+/* Editorial article prose styling */
+.article-prose p {
+  margin-bottom: 1.35rem;
+  color: #2A302C;
+}
+
+.article-prose h2 {
+  margin-top: 2.5rem;
+  margin-bottom: 0.9rem;
+  color: #1F4D3A;
+  scroll-margin-top: 6rem;
+}
+
+.article-prose h3 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.65rem;
+  color: #1F4D3A;
+  scroll-margin-top: 6rem;
+}
+
+.article-prose ul {
+  list-style: disc;
+  padding-left: 1.35rem;
+  margin-bottom: 1.35rem;
+}
+
+.article-prose li {
+  margin-bottom: 0.5rem;
+  color: #2A302C;
+}
